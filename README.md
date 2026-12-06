@@ -45,3 +45,26 @@ In progress.
 ## Disclaimer
 
 This is an independent educational project using simulated customer data and controlled technical incidents. It is not affiliated with any commercial SaaS provider.
+
+## Implemented Features
+
+### REST API and CRUD Operations
+
+- REST API development using FastAPI.
+- GET, POST, PUT, PATCH, and DELETE operations.
+- JSON request and response analysis.
+- Request payload and data validation.
+- HTTP status code troubleshooting.
+- Controlled API testing using Postman.
+
+### Authentication and Authorization
+
+- API Key Authentication.
+- Bearer Token Authentication.
+- Role-Based Access Control (RBAC).
+- Role and permission validation.
+- HTTP 401 and 403 troubleshooting.
+- Controlled API security testing using Postman.
+- Authentication and authorization incident investigation.
+- Python traceback analysis.
+- Customer-facing technical communication.

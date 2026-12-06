@@ -1,4 +1,8 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import (
+    APIKeyHeader,
+    HTTPBearer,
+    HTTPAuthorizationCredentials)
 from pydantic import BaseModel
 
 app = FastAPI(
@@ -159,3 +163,175 @@ def delete_contact(contact_id: int):
         status_code=404,
         detail="Contact not found"
     )
+
+    # ==========================================
+# API Key Authentication
+# ==========================================
+
+VALID_API_KEY = "connectlab-test-key"
+
+api_key_header = APIKeyHeader(
+    name="X-API-Key",
+    auto_error=False
+)
+
+
+def verify_api_key(
+    api_key: str | None = Depends(api_key_header)
+):
+
+    if api_key is None:
+        raise HTTPException(
+            status_code=401,
+            detail="API key is missing"
+        )
+
+    if api_key != VALID_API_KEY:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid API key"
+        )
+
+    return api_key
+
+
+@app.get("/api/v1/account")
+def get_account(
+    api_key: str = Depends(verify_api_key)
+):
+
+    return {
+        "account_id": 1001,
+        "company": "ConnectLab Demo",
+        "plan": "Professional",
+        "status": "active"
+    }
+
+    # ==========================================
+# Bearer Token Authentication
+# ==========================================
+
+VALID_TOKENS = {
+    "connectlab-admin-token": {
+        "id": 1,
+        "name": "Admin User",
+        "email": "admin@connectlab.example",
+        "role": "admin"
+    },
+    "connectlab-agent-token": {
+        "id": 2,
+        "name": "Support Agent",
+        "email": "agent@connectlab.example",
+        "role": "agent"
+    },
+    "connectlab-viewer-token": {
+        "id": 3,
+        "name": "Viewer User",
+        "email": "viewer@connectlab.example",
+        "role": "viewer"
+    }
+}
+
+bearer_scheme = HTTPBearer(auto_error=False)
+
+
+def verify_bearer_token(
+    credentials: HTTPAuthorizationCredentials | None = Depends(
+        bearer_scheme
+    )
+):
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Bearer token is missing or invalid authentication scheme",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    token = credentials.credentials
+
+    if token not in VALID_TOKENS:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid bearer token",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    return VALID_TOKENS[token]
+
+
+@app.get("/api/v1/profile")
+def get_profile(
+    current_user: dict = Depends(verify_bearer_token)
+):
+    return current_user
+
+# ==========================================
+# Role-Based Access Control (RBAC)
+# ==========================================
+
+ROLE_PERMISSIONS = {
+    "admin": ["read", "create", "update", "delete"],
+    "agent": ["read", "create", "update"],
+    "viewer": ["read"]
+}
+
+
+def require_permission(permission: str):
+
+    def check_permission(
+        current_user: dict = Depends(verify_bearer_token)
+    ):
+        role = current_user["role"]
+
+        permissions = ROLE_PERMISSIONS.get(role, [])
+
+        if permission not in permissions:
+            raise HTTPException(
+                status_code=403,
+                detail=f"Insufficient permissions: {permission} required"
+            )
+
+        return current_user
+
+    return check_permission
+
+
+@app.get("/api/v1/secure/contacts")
+def secure_get_contacts(
+    current_user: dict = Depends(require_permission("read"))
+):
+    return get_contacts()
+
+
+@app.post("/api/v1/secure/contacts", status_code=201)
+def secure_create_contact(
+    contact: ContactCreate,
+    current_user: dict = Depends(require_permission("create"))
+):
+    return create_contact(contact)
+
+
+@app.put("/api/v1/secure/contacts/{contact_id}")
+def secure_replace_contact(
+    contact_id: int,
+    contact: ContactReplace,
+    current_user: dict = Depends(require_permission("update"))
+):
+    return replace_contact(contact_id, contact)
+
+
+@app.patch("/api/v1/secure/contacts/{contact_id}")
+def secure_update_contact(
+    contact_id: int,
+    contact: ContactUpdate,
+    current_user: dict = Depends(require_permission("update"))
+):
+    return update_contact(contact_id, contact)
+
+
+@app.delete("/api/v1/secure/contacts/{contact_id}", status_code=204)
+def secure_delete_contact(
+    contact_id: int,
+    current_user: dict = Depends(require_permission("delete"))
+):
+    return delete_contact(contact_id)    
