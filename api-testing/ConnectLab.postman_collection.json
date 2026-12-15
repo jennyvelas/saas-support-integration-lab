@@ -1274,6 +1274,640 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "06 - Pagination and Rate Limiting",
+      "item": [
+        {
+          "name": "49 - Default Pagination",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "50 - \tFirst Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "51 - Second Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "52 - Last Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "53 - Page Out of Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "54 - Custom Page Size",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "55 - Invalid Page Number",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "56 - Limit Exceeds Maximum",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "57 - Invalid Limit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "58 - Invalid Parameter Type",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "59 - INC-006 Missing Contacts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "60 - INC-006 Recovery Page 2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/paginated/contacts?page=2&limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "paginated",
+                "contacts"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "61 - INC-006 Recovery Page 3",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/paginated/contacts?page=3&limit=100",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "paginated",
+                "contacts"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "3"
+                },
+                {
+                  "key": "limit",
+                  "value": "100"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "62 - Rate Limit Testing",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "63 - HTTP 429 Retry After",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/rate-limited/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "rate-limited",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "64 - Rate Limit Recovery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "07- Webhooks",
+      "item": [
+        {
+          "name": "65 - Successful Webhook Delivery",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"callback_url\": \"http://127.0.0.1:8000/webhooks/contacts\",\r\n    \"data\": {\r\n        \"name\": \"David Miller\",\r\n        \"email\": \"david@example.com\",\r\n        \"status\": \"active\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/webhooks/trigger",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "webhooks",
+                "trigger"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "66 - Invalid Callback URL",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"callback_url\": \"http://127.0.0.1:8000/webhooks/invalid\",\r\n    \"data\": {\r\n        \"name\": \"Laura Davis\",\r\n        \"email\": \"laura@example.com\",\r\n        \"status\": \"active\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/webhooks/trigger",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "webhooks",
+                "trigger"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "67 - Invalid Webhook Payload",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"event_id\": \"evt_1002\",\r\n    \"event\": \"contact.created\",\r\n    \"timestamp\": \"2026-12-06T21:30:00Z\",\r\n    \"data\": {\r\n        \"name\": \"Robert Jones\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "68 - Duplicate Webhook Event",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"event_id\": \"evt_1003\",\r\n    \"event\": \"contact.created\",\r\n    \"timestamp\": \"2026-12-06T21:30:00Z\",\r\n    \"data\": {\r\n        \"name\": \"Sarah Johnson\",\r\n        \"email\": \"sarah@example.com\",\r\n        \"status\": \"active\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "69 - CRM Synchronization Validation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "08 - CRM Data Mapping",
+      "item": [
+        {
+          "name": "70 - Field Mapping Failure",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"id\": 251,\r\n    \"name\": \"Emily Wilson\",\r\n    \"email\": \"emily@example.com\",\r\n    \"status\": \"active\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/crm/import",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "crm",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "71 - Correct Field Mapping",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"external_id\": 251,\r\n    \"full_name\": \"Emily Wilson\",\r\n    \"email_address\": \"emily@example.com\",\r\n    \"contact_status\": \"active\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/crm/import",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "crm",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "72 - Upsert Existing Contact",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"external_id\": 251,\r\n    \"full_name\": \"Emily Wilson\",\r\n    \"email_address\": \"emily@example.com\",\r\n    \"contact_status\": \"inactive\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/crm/import",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "crm",
+                "import"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "73 -  Data Reconciliation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/crm/imported-contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "crm",
+                "imported-contacts"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "09 - Webhook Recovery and Idempotency",
+      "item": [
+        {
+          "name": "74 - CRM Baseline Before Recovery",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "75 - Process Original Webhook Event",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"event_id\": \"evt-recovery-001\",\r\n    \"event\": \"contact.created\",\r\n    \"timestamp\": \"2026-12-12T22:40:00Z\",\r\n    \"data\": {\r\n        \"name\": \"Amanda Parker\",\r\n        \"email\": \"amanda@example.com\",\r\n        \"status\": \"active\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "76 - Replay Duplicate Webhook Event",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"event_id\": \"evt-recovery-001\",\r\n    \"event\": \"contact.created\",\r\n    \"timestamp\": \"2026-12-12T22:40:00Z\",\r\n    \"data\": {\r\n        \"name\": \"Amanda Parker\",\r\n        \"email\": \"amanda@example.com\",\r\n        \"status\": \"active\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "77 - Verify No Duplicate Contacts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "78 - New Event for Existing Contact",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"event_id\": \"evt-recovery-002\",\r\n    \"event\": \"contact.created\",\r\n    \"timestamp\": \"2026-12-12T23:55:00Z\",\r\n    \"data\": {\r\n        \"name\": \"Amanda Parker\",\r\n        \"email\": \"amanda@example.com\",\r\n        \"status\": \"inactive\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "79 - Validate Contact Update",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": ""
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "80A-Replay Original Event",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"event_id\": \"evt-recovery-001\",\r\n    \"event\": \"contact.created\",\r\n    \"timestamp\": \"2026-12-12T22:40:00Z\",\r\n    \"data\": {\r\n        \"name\": \"Amanda Parker\",\r\n        \"email\": \"amanda@example.com\",\r\n        \"status\": \"active\"\r\n    }\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/webhooks/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "webhooks",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "80B - Final CRM State",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/crm/contacts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "crm",
+                "contacts"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [

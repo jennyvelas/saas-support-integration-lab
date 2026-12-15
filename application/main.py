@@ -1,9 +1,18 @@
-from fastapi import FastAPI, HTTPException, Depends
+import logging
+import json
+import uuid
+from pathlib import Path
+from datetime import datetime, timezone
+import requests
+import time
+from threading import Lock
+from fastapi import FastAPI, HTTPException, Depends, Query, Request
 from fastapi.security import (
     APIKeyHeader,
     HTTPBearer,
     HTTPAuthorizationCredentials)
 from pydantic import BaseModel
+import math
 
 app = FastAPI(
     title="ConnectLab API",
@@ -334,4 +343,335 @@ def secure_delete_contact(
     contact_id: int,
     current_user: dict = Depends(require_permission("delete"))
 ):
-    return delete_contact(contact_id)    
+    return delete_contact(contact_id)
+
+# ==========================================
+# Pagination
+# ==========================================
+
+paginated_contacts = [
+    {
+        "id": i,
+        "name": f"Contact {i}",
+        "email": f"contact{i}@example.com",
+        "status": "active"
+    }
+    for i in range(1, 251)
+]
+
+@app.get("/api/v1/paginated/contacts")
+def get_paginated_contacts(
+    page: int = Query(default=1, ge=1),
+    limit: int = Query(default=100, ge=1, le=100)
+):
+    total = len(paginated_contacts)
+
+    offset = (page - 1) * limit
+
+    total_pages = math.ceil(total / limit)
+
+    results = paginated_contacts[offset:offset + limit]
+
+    return {
+        "total": total,
+        "current_page": page,
+        "limit": limit,
+        "total_pages": total_pages,
+        "has_next": page < total_pages,
+        "has_previous": page > 1,
+        "returned_count": len(results),
+        "contacts": results
+    }
+
+# ==========================================
+# RATE LIMITING
+# ==========================================
+
+RATE_LIMIT = 5
+RATE_LIMIT_WINDOW = 60
+
+rate_limit_state = {
+    "window_start": None,
+    "request_count": 0
+}
+
+rate_limit_lock = Lock()
+
+def check_rate_limit():
+
+    with rate_limit_lock:
+
+        current_time = time.monotonic()
+
+        window_start = rate_limit_state["window_start"]
+
+        if (
+            window_start is None
+            or current_time - window_start >= RATE_LIMIT_WINDOW
+        ):
+            rate_limit_state["window_start"] = current_time
+            rate_limit_state["request_count"] = 0
+
+        elapsed_time = (
+            current_time - rate_limit_state["window_start"]
+        )
+
+        if rate_limit_state["request_count"] >= RATE_LIMIT:
+
+            retry_after = math.ceil(
+                RATE_LIMIT_WINDOW - elapsed_time
+            )
+
+            raise HTTPException(
+                status_code=429,
+                detail="Rate limit exceeded",
+                headers={
+                    "Retry-After": str(retry_after)
+                }
+            )
+
+        rate_limit_state["request_count"] += 1
+
+        return {
+            "limit": RATE_LIMIT,
+            "remaining": (
+                RATE_LIMIT - rate_limit_state["request_count"]
+            ),
+            "window_seconds": RATE_LIMIT_WINDOW
+        }
+
+
+@app.get("/api/v1/rate-limited/contacts")
+def get_rate_limited_contacts(
+    rate_info: dict = Depends(check_rate_limit)
+):
+    return {
+        "status": "success",
+        "rate_limit": rate_info,
+        "total": len(paginated_contacts),
+        "contacts": paginated_contacts[:10]
+    }
+
+
+# ==========================================
+# WEBHOOKS
+# ==========================================
+
+processed_events = set()
+crm_contacts = {}
+
+
+class WebhookEvent(BaseModel):
+    event_id: str
+    event: str
+    timestamp: str
+    data: ContactCreate
+
+
+class WebhookTrigger(BaseModel):
+    callback_url: str = (
+        "http://127.0.0.1:8000/webhooks/contacts"
+    )
+    data: ContactCreate
+
+
+# WEBHOOK RECEIVER
+
+@app.post("/webhooks/contacts")
+def receive_webhook(payload: WebhookEvent):
+
+    if payload.event != "contact.created":
+        raise HTTPException(
+            status_code=422,
+            detail="Unsupported event type"
+        )
+
+    if payload.event_id in processed_events:
+        return {
+            "status": "duplicate_ignored",
+            "event_id": payload.event_id
+        }
+
+    crm_contacts[payload.data.email] = (
+        payload.data.model_dump()
+    )
+
+    processed_events.add(payload.event_id)
+
+    return {
+        "status": "processed",
+        "event_id": payload.event_id,
+        "event": payload.event,
+        "crm_total": len(crm_contacts)
+    }
+
+
+# WEBHOOK SENDER
+
+@app.post("/api/v1/webhooks/trigger")
+def trigger_webhook(config: WebhookTrigger):
+
+    payload = {
+        "event_id": str(uuid.uuid4()),
+        "event": "contact.created",
+        "timestamp": datetime.now(
+            timezone.utc
+        ).isoformat(),
+        "data": config.data.model_dump()
+    }
+
+    allowed_urls = {
+        "http://127.0.0.1:8000/webhooks/contacts",
+        "http://127.0.0.1:8000/webhooks/invalid"
+    }
+
+    if config.callback_url not in allowed_urls:
+        raise HTTPException(
+            status_code=400,
+            detail="Callback URL not allowed in this lab"
+        )
+
+    try:
+        response = requests.post(
+            config.callback_url,
+            json=payload,
+            timeout=5
+        )
+
+        return {
+            "event_id": payload["event_id"],
+            "callback_url": config.callback_url,
+            "delivery_status": (
+                "delivered" if response.ok
+                else "failed"
+            ),
+            "receiver_http_status": response.status_code,
+            "receiver_response": response.text,
+            "payload": payload
+        }
+
+    except requests.exceptions.RequestException as error:
+        raise HTTPException(
+            status_code=502,
+            detail=str(error)
+        )
+
+
+# CRM VERIFICATION
+
+@app.get("/api/v1/crm/contacts")
+def get_crm_contacts():
+
+    return {
+        "total": len(crm_contacts),
+        "contacts": list(crm_contacts.values())
+    }
+
+
+# ==========================================
+# CRM DATA MAPPING
+# ==========================================
+
+mapped_crm_contacts = {}
+
+
+class CRMContact(BaseModel):
+    external_id: int
+    full_name: str
+    email_address: str
+    contact_status: str
+
+
+@app.post("/api/v1/crm/import")
+def import_crm_contact(contact: CRMContact):
+
+    operation = (
+        "updated"
+        if contact.external_id in mapped_crm_contacts
+        else "created"
+    )
+
+    mapped_crm_contacts[contact.external_id] = (
+        contact.model_dump()
+    )
+
+    return {
+        "status": "success",
+        "operation": operation,
+        "contact": contact.model_dump(),
+        "total": len(mapped_crm_contacts)
+    }
+
+
+@app.get("/api/v1/crm/imported-contacts")
+def get_imported_contacts():
+
+    return {
+        "total": len(mapped_crm_contacts),
+        "contacts": list(mapped_crm_contacts.values())
+    }
+
+# ==========================================
+# APPLICATION LOGGING
+# ==========================================
+
+LOG_DIR = Path(__file__).resolve().parent.parent / "logs"
+LOG_DIR.mkdir(exist_ok=True)
+
+logger = logging.getLogger("connectlab")
+logger.setLevel(logging.INFO)
+logger.propagate = False
+
+if not logger.handlers:
+    handler = logging.FileHandler(
+        LOG_DIR / "connectlab.log",
+        encoding="utf-8"
+    )
+    handler.setFormatter(logging.Formatter("%(message)s"))
+    logger.addHandler(handler)
+
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+
+    request_id = str(uuid.uuid4())
+    start_time = time.perf_counter()
+
+    try:
+        response = await call_next(request)
+        status_code = response.status_code
+
+    except Exception:
+        status_code = 500
+        raise
+
+    finally:
+        duration_ms = round(
+            (time.perf_counter() - start_time) * 1000, 2
+        )
+        level = (
+            "ERROR" if status_code >= 500
+            else "WARNING" if status_code >= 400
+            else "INFO"
+        )
+
+        log_entry = {
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "service": "connectlab",
+            "env": "development",
+            "level": level,
+            "request_id": request_id,
+            "method": request.method,
+            "endpoint": request.url.path,
+            "http_status": status_code,
+            "duration_ms": duration_ms,
+            "message": f"{request.method} {request.url.path} returned {status_code}"
+        }
+
+        logger.log(
+            getattr(logging, level),
+            json.dumps(log_entry)
+        )
+
+    response.headers["X-Request-ID"] = request_id
+
+    return response
